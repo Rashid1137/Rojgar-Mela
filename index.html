@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>कामगार कनेक्ट - मास्टर प्रो (Live)</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        
+        body { 
+            background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
+            color: #333; min-height: 100vh; overflow-x: hidden; 
+        }
+
+        /* Block Banner */
+        #blockedBanner {
+            display: none; background: #e74c3c; color: white; padding: 12px; text-align: center;
+            position: sticky; top: 0; z-index: 1000; font-weight: 600; font-size: 14px;
+            box-shadow: 0 4px 10px rgba(231, 76, 60, 0.4);
+        }
+
+        /* Header */
+        header { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; padding: 20px; text-align: center; position: sticky; top: 0; z-index: 99; 
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+            border-bottom-left-radius: 25px; border-bottom-right-radius: 25px;
+        }
+        header h1 { font-size: 30px; font-weight: 700; letter-spacing: 1px; margin-bottom: 15px; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); }
+        
+        .admin-corner { position: absolute; top: 15px; right: 20px; font-size: 22px; cursor: pointer; color: rgba(255,255,255,0.7); transition: 0.3s; }
+        .admin-corner:hover { color: #f1c40f; transform: scale(1.1); }
+
+        .nav-buttons { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .nav-buttons button { 
+            background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); 
+            color: white; padding: 8px 15px; border-radius: 25px; cursor: pointer; font-weight: 600; transition: 0.3s; 
+            backdrop-filter: blur(5px); font-size: 14px;
+        }
+        .nav-buttons button:hover, .nav-buttons button.active { background: white; color: #764ba2; box-shadow: 0 4px 10px rgba(0,0,0,0.2); transform: translateY(-2px); }
+
+        /* NEW: Share Button WhatsApp Style */
+        .btn-share {
+            background: #25D366 !important; border: none !important; color: white !important; 
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.4) !important;
+        }
+        .btn-share:hover { background: #20b858 !important; color: white !important; }
+
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 15px; }
+        .section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .active-section { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Boxes & Forms */
+        .box { 
+            background: rgba(255, 255, 255, 0.95); padding: 30px; border-radius: 20px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08); max-width: 600px; margin: 0 auto 20px auto; 
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .box-large { max-width: 1100px; }
+        h2 { text-align: center; color: #2c3e50; margin-bottom: 25px; font-weight: 700; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; color: #444; }
+        .form-group input, .form-group select { 
+            width: 100%; padding: 12px; border: 2px solid #e0e6ed; border-radius: 10px; font-size: 15px; outline: none; transition: 0.3s; 
+        }
+        .form-group input:focus, .form-group select:focus { border-color: #667eea; box-shadow: 0 0 8px rgba(102, 126, 234, 0.3); }
+        .dob-group { display: flex; gap: 8px; }
+        .dob-group select { flex: 1; }
+        
+        .btn-main { 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: #fff; padding: 14px; border: none; 
+            border-radius: 10px; width: 100%; font-weight: 700; cursor: pointer; font-size: 16px; margin-top: 10px; transition: 0.3s; 
+        }
+        .btn-main:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(118, 75, 162, 0.4); }
+        .btn-main:disabled { background: #95a5a6; cursor: not-allowed; transform: none; box-shadow: none; }
+        
+        .link { text-align: center; margin-top: 15px; color: #667eea; cursor: pointer; font-weight: 600; font-size: 14px; text-decoration: underline; }
+
+        /* File Upload */
+        .file-upload { border: 2px dashed #667eea; border-radius: 12px; padding: 25px; text-align: center; cursor: pointer; background: #f8faff; transition: 0.3s; position: relative; }
+        .file-upload input[type="file"] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+
+        /* Grid & Cards */
+        .search-bar { 
+            width: 100%; padding: 16px; border-radius: 30px; border: 2px solid #ddd; font-size: 16px; 
+            margin-bottom: 25px; text-align: center; outline: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); transition: 0.3s;
+        }
+        .search-bar:focus { border-color: #667eea; }
+        
+        .workers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 25px; }
+        .worker-card { 
+            border-radius: 20px; padding: 25px; text-align: center; box-shadow: 0 8px 25px rgba(0,0,0,0.08); 
+            transition: 0.3s; border: 1px solid #fff; position: relative; 
+        }
+        .worker-card:hover { transform: translateY(-8px); box-shadow: 0 12px 30px rgba(0,0,0,0.12); }
+        .profile-pic { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; border: 4px solid white; box-shadow: 0 4px 15px rgba(0,0,0,0.15); margin-bottom: 12px; background: #eee; }
+        
+        .skills-container { margin: 12px 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+        .skill-badge { background: rgba(255,255,255,0.9); border: 1px solid rgba(0,0,0,0.1); color: #333; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        
+        .booked-badge { background: #ff4757; color: white; padding: 6px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-top: 10px; display: inline-block; box-shadow: 0 4px 10px rgba(255, 71, 87, 0.3); }
+        .pending-badge { background: #f39c12; color: white; padding: 6px 18px; border-radius: 20px; font-size: 13px; font-weight: 700; margin-top: 10px; display: inline-block; }
+        .rating-badge { position: absolute; top: 15px; right: 15px; background: #f1c40f; color: #000; padding: 4px 10px; border-radius: 12px; font-size: 13px; font-weight: 800; box-shadow: 0 3px 8px rgba(0,0,0,0.2); }
+
+        /* Profile & Dashboards */
+        .profile-header { background: linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%); padding: 30px; border-radius: 15px; text-align: center; color: #333; margin-bottom: 20px; }
+        .dashboard-card { background: #fff; border-left: 5px solid #ff7f50; padding: 20px; margin-bottom: 15px; border-radius: 12px; text-align: left; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .dashboard-card.worker-dash { border-left-color: #2ed573; background: #f4fff8; }
+        .dashboard-card.cust-dash { background: #fffaf0; }
+        .dashboard-card.pending-dash { border-left-color: #f39c12; background: #fffdf5; }
+        .action-row { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .btn-small { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; color: white; transition: 0.3s; }
+        .btn-small:hover { transform: translateY(-2px); opacity: 0.9; }
+        .btn-aadhaar { background: #3498db; }
+        .btn-success { background: #2ecc71; }
+        .btn-danger { background: #e74c3c; }
+
+        /* History Table */
+        .history-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .history-table th, .history-table td { padding: 12px; border-bottom: 1px solid #eee; text-align: left; }
+        .history-table th { background: #34495e; color: white; }
+
+        /* Admin Table */
+        .admin-table { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 14px; background: white; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .admin-table th, .admin-table td { padding: 15px; border-bottom: 1px solid #eee; text-align: left; }
+        .admin-table th { background: #34495e; color: white; font-weight: 600; }
+        .admin-table tr:hover { background-color: #f8f9fa; }
+
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 1000; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; text-align: center; width: 90%; max-width: 450px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        .modal-img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 10px; margin: 10px 0; border: 2px solid #eee; background: #f9f9f9; }
+        
+        .stars-container { display: flex; justify-content: center; gap: 12px; margin: 10px 0; font-size: 35px; cursor: pointer; }
+        .star { color: #ddd; transition: 0.2s; }
+        .star.active { color: #f1c40f; text-shadow: 0 0 10px rgba(241, 196, 15, 0.5); }
+
+        .review-box { background: #f4f9f9; padding: 12px; border-radius: 8px; margin-bottom: 10px; text-align: left; border-left: 4px solid #667eea; }
+
+        /* NEW: Floating Support Button & Chat Box */
+        .floating-support {
+            position: fixed; bottom: 25px; right: 25px; background: #3498db; color: white; 
+            padding: 15px 20px; border-radius: 30px; font-weight: 700; cursor: pointer; 
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4); z-index: 999; transition: 0.3s;
+            display: none; /* Only show when logged in */
+        }
+        .floating-support:hover { transform: scale(1.05); background: #2980b9; }
+
+        .chat-box { background: #f9f9f9; border: 1px solid #ddd; height: 250px; overflow-y: auto; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 10px; text-align: left; margin-bottom: 15px; }
+        .chat-msg { padding: 10px; border-radius: 10px; max-width: 80%; font-size: 14px; position: relative; }
+        .msg-user { background: #dff9fb; align-self: flex-end; border-bottom-right-radius: 0; }
+        .msg-admin { background: #f1c40f; color: #000; align-self: flex-start; border-bottom-left-radius: 0; }
+        .msg-time { font-size: 10px; color: #666; display: block; margin-top: 5px; text-align: right; }
+
+    </style>
+</head>
+<body>
+
+    <div id="blockedBanner">⚠️ आपकी प्रोफाइल ब्लॉक कर दी गई है। आप किसी को बुक नहीं कर सकते। कृपया एडमिन से 'हेल्प & सपोर्ट' में संपर्क करें।</div>
+
+    <header>
+        <div class="admin-corner" onclick="nav('admin')" title="एडमिन पैनल">🛡️</div>
+        <h1>✨ कामगार कनेक्ट</h1>
+        
+        <div class="nav-buttons">
+            <button id="nav-home" class="active" onclick="nav('home')">🏠 होम</button>
+            <button id="nav-auth" onclick="nav('auth')">👤 लॉगिन/रजिस्टर</button>
+            <button id="nav-profile" onclick="nav('profile')" style="display:none;">⚙️ मेरी प्रोफाइल</button>
+            <button class="btn-share" onclick="shareOnWhatsApp()">📲 व्हाट्सएप पर शेयर करें</button>
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <div id="home" class="section active-section">
+            <input type="text" id="searchInput" class="search-bar" placeholder="🔍 कारीगर खोजें (जैसे: ड्राइवर, राज मिस्त्री, या शहर का नाम...)" onkeyup="renderHome()">
+            <div class="workers-grid" id="workersContainer">
+                <p style="text-align:center; width:100%; grid-column:1/-1;">डेटा लोड हो रहा है... कृपया रुकें ⏳</p>
+            </div>
+        </div>
+
+        <div id="auth" class="section">
+            <div class="box" id="loginBox">
+                <h2>लॉगिन करें</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group"><label>मोबाइल नंबर</label><input type="tel" id="l_phone" required></div>
+                    <div class="form-group"><label>पासवर्ड</label><input type="password" id="l_pwd" required></div>
+                    <button type="submit" class="btn-main" id="btnLogin">लॉगिन</button>
+                </form>
+                <div class="link" onclick="toggleAuth('register')">नया अकाउंट बनाएँ</div>
+                <div class="link" onclick="toggleAuth('forgot')" style="color:#e74c3c;">पासवर्ड भूल गए?</div>
+            </div>
+
+            <div class="box" id="registerBox" style="display:none;">
+                <h2>नया अकाउंट बनाएँ</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group"><label>पूरा नाम</label><input type="text" id="r_name" required></div>
+                    
+                    <div class="form-group"><label>पिता का नाम</label><input type="text" id="r_father" required></div>
+                    
+                    <div class="form-group"><label>पूरा पता (Address)</label><input type="text" id="r_address" placeholder="गाँव/शहर और मोहल्ला" required></div>
+                    
+                    <div class="form-group">
+                        <label>मोबाइल नंबर (सिर्फ 10 अंक)</label>
+                        <input type="tel" id="r_phone" pattern="[0-9]{10}" maxlength="10" minlength="10" title="कृपया सही 10 अंकों का मोबाइल नंबर डालें" placeholder="1234567890" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>जन्म तिथि (पासवर्ड रिसेट के लिए)</label>
+                        <div class="dob-group">
+                            <select id="r_day" class="dob-d" required></select>
+                            <select id="r_month" class="dob-m" required></select>
+                            <select id="r_year" class="dob-y" required></select>
+                        </div>
+                    </div>
+                    <div class="form-group"><label>पासवर्ड बनाएँ</label><input type="password" id="r_pwd" required></div>
+                    
+                    <div class="form-group">
+                        <label>अपनी फोटो अपलोड करें (Profile Photo)</label>
+                        <div class="file-upload">
+                            <span style="font-size:30px;">👤</span><br>
+                            <span style="font-weight:600; color:#667eea;">फोटो चुनें या कैमरे से खींचें</span>
+                            <input type="file" accept="image/*" capture="user" id="r_profile_file" onchange="openCropperModal(event, 'profile')">
+                            <img id="reg_profile_preview" style="display:none; width:100px; margin-top:10px; border-radius:5px; border:2px solid #667eea;">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>आधार कार्ड की फोटो (Front)</label>
+                        <div class="file-upload">
+                            <span style="font-size:30px;">📷</span><br>
+                            <span style="font-weight:600; color:#667eea;">कैमरे से खींचें या अपलोड करें</span>
+                            <input type="file" accept="image/*" capture="environment" id="r_aadhaar_file" onchange="openCropperModal(event, 'aadhaar')">
+                            <img id="reg_aadhaar_preview" style="display:none; width:100px; margin-top:10px; border-radius:5px; border:2px solid #667eea;">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn-main" id="btnRegister" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); color:#000;">रजिस्टर करें</button>
+                </form>
+                <div class="link" onclick="toggleAuth('login')">लॉगिन पर वापस जाएं</div>
+            </div>
+
+            <div class="box" id="forgotBox" style="display:none;">
+                <h2>पासवर्ड रिकवर करें</h2>
+                <form onsubmit="handleForgot(event)">
+                    <div class="form-group"><label>मोबाइल नंबर</label><input type="tel" id="f_phone" required></div>
+                    <div class="form-group">
+                        <label>रजिस्टर्ड जन्म तिथि डालें</label>
+                        <div class="dob-group">
+                            <select id="f_day" class="dob-d" required></select>
+                            <select id="f_month" class="dob-m" required></select>
+                            <select id="f_year" class="dob-y" required></select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-main">पासवर्ड दिखाएं</button>
+                </form>
+                <div class="link" onclick="toggleAuth('login')">वापस लॉगिन पर जाएं</div>
+            </div>
+        </div>
+
+        <div id="profile" class="section">
+            <div class="box box-large">
+                
+                <div class="profile-header">
+                    <img id="p_photo_preview" src="" class="profile-pic" style="border-color:#fff; width:100px; height:100px;">
+                    <h2 id="p_name" style="margin:5px 0 0 0; color:#333;">नाम</h2>
+                    <p id="p_father_name" style="margin:2px 0 0 0; color:#555; font-size:14px; font-weight:600;">पिता: </p>
+                    <div style="font-size:16px; font-weight:bold; margin-top:5px; color:#555;">⭐ <span id="p_rating">0</span>/5 रेटिंग</div>
+                    <br><label style="color:#667eea; cursor:pointer; font-weight:700; background:#fff; padding:5px 15px; border-radius:20px;">📷 प्रोफाइल फोटो बदलें<input type="file" accept="image/*" style="display:none;" onchange="openCropperModal(event, 'updateProfile')" id="profilePicInput"></label>
+                </div>
+
+                <div style="max-width:500px; margin:0 auto 30px auto; background:#f9f9f9; padding:20px; border-radius:15px; border:1px solid #eee;">
+                    <div class="form-group">
+                        <label>मोबाइल नंबर अपडेट करें:</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="tel" id="p_phone_input" pattern="[0-9]{10}" maxlength="10">
+                            <button onclick="updateProfileField('phone', 'p_phone_input')" class="btn-main" style="width:auto; margin:0; padding:10px 20px;">सेव</button>
+                        </div>
+                    </div>
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label>पूरा पता (Address) अपडेट करें:</label>
+                        <div style="display:flex; gap:10px;">
+                            <input type="text" id="p_address_input" placeholder="अपना सही पता लिखें">
+                            <button onclick="updateProfileField('address', 'p_address_input')" class="btn-main" style="width:auto; margin:0; padding:10px 20px;">सेव</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="customerDashboard" style="display:none;">
+                    <h3 style="color:#d35400; margin-bottom:15px; border-bottom:2px solid #eee; padding-bottom:10px;">🛒 मेरी की गई बुकिंग (ग्राहक डैशबोर्ड)</h3>
+                    <div id="myBookingsList"></div>
+                </div>
+
+                <div id="workerDashboard" style="display:none; margin-top:30px;">
+                    <h3 style="color:#27ae60; margin-bottom:15px; border-bottom:2px solid #eee; padding-bottom:10px;">💼 मेरे पास आए काम (कारीगर डैशबोर्ड)</h3>
+                    <div id="whoBookedMeList"></div>
+                </div>
+
+                <div id="historyDashboard" style="margin-top:30px;">
+                    <h3 style="color:#8e44ad; margin-bottom:15px; border-bottom:2px solid #eee; padding-bottom:10px;">📜 मेरी बुकिंग हिस्ट्री</h3>
+                    <div style="overflow-x:auto;">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>नाम</th>
+                                    <th>तारीख (कब से - कब तक)</th>
+                                    <th>स्टेटस</th>
+                                    <th>एक्शन</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myHistoryList"></tbody>
+                        </table>
+                    </div>
+                </div>
+                
+                <div style="margin-top:30px;">
+                    <h3 style="color:#2c3e50; border-bottom:2px solid #eee; padding-bottom:10px;">🛠️ मेरे काम और अनुभव</h3>
+                    <div id="mySkillsList" style="margin:15px 0;"></div>
+
+                    <div style="background:#f4f9f9; padding:20px; border-radius:12px; border:1px solid #dcdde1;">
+                        <h4 style="margin-bottom:15px;">नया काम जोड़ें (कारीगर बनें)</h4>
+                        <select id="work_cat" style="width:100%; padding:12px; margin-bottom:15px; border-radius:8px; border:1px solid #ccc;"></select>
+                        <input type="text" id="work_exp" placeholder="अनुभव लिखें (जैसे: 5 साल, 6 महीने)" style="width:100%; padding:12px; border-radius:8px; border:1px solid #ccc; margin-bottom:15px;">
+                        <button onclick="addWork()" class="btn-main" style="background:#27ae60; margin:0;">+ प्रोफाइल में जोड़ें</button>
+                    </div>
+                </div>
+                
+                <button onclick="logout()" class="btn-main" style="background: linear-gradient(135deg, #ff0844 0%, #ffb199 100%); margin-top:30px;">लॉगआउट करें</button>
+            </div>
+        </div>
+
+        <div id="admin" class="section">
+            <div class="box" id="adminLoginBox">
+                <h2>सुपर एडमिन लॉगिन</h2>
+                <input type="password" id="a_pwd" placeholder="पासवर्ड दर्ज करें" style="width:100%; padding:15px; margin-bottom:15px; border-radius:10px; border:2px solid #ccc;">
+                <button onclick="adminLogin()" class="btn-main" style="background:#34495e;">लॉगिन</button>
+                <div class="link" onclick="toggleAdminAuth('forgot')" style="color:#e74c3c;">पासवर्ड भूल गए?</div>
+            </div>
+
+            <div class="box" id="adminForgotBox" style="display:none;">
+                <h2>एडमिन पासवर्ड रिसेट</h2>
+                <div class="form-group">
+                    <label>एडमिन जन्म तिथि डालें</label>
+                    <div class="dob-group">
+                        <select id="af_day" class="dob-d"></select><select id="af_month" class="dob-m"></select><select id="af_year" class="dob-y"></select>
+                    </div>
+                </div>
+                <button onclick="adminForgot()" class="btn-main" style="background:#34495e;">रिसेट करें</button>
+                <div class="link" onclick="toggleAdminAuth('login')">लॉगिन पर वापस जाएं</div>
+            </div>
+
+            <div class="box box-large" id="adminDashboardBox" style="display:none; background:#fff;">
+                <h2 style="color:#8e44ad;">मास्टर एडमिन डैशबोर्ड</h2>
+                <button onclick="adminLogout()" class="btn-main" style="background:#e74c3c; margin-bottom:20px; width:auto; padding:10px 20px; float:right;">लॉगआउट</button>
+                <div style="clear:both;"></div>
+
+                <div style="background:#f9f9f9; padding:20px; border-radius:12px; margin-bottom:25px; border-left:5px solid #3498db;">
+                    <h4 style="margin-bottom:15px; color:#2980b9;">📩 सपोर्ट / शिकायत (Feedback Tickets)</h4>
+                    <div id="adminSupportList" style="display:flex; flex-direction:column; gap:10px;">
+                        </div>
+                </div>
+
+                <div style="background:#f4f9f9; padding:20px; border-radius:12px; margin-bottom:25px; border:2px dashed #8e44ad;">
+                    <h4 style="margin-bottom:10px; color:#8e44ad;">नई काम की कैटेगरी जोड़ें</h4>
+                    <div style="display:flex; gap:10px; margin-bottom: 20px;">
+                        <input type="text" id="newCatInput" placeholder="कैटेगरी का नाम (जैसे: प्लंबर, पेंटर)">
+                        <button onclick="adminAddCategory()" class="btn-main" style="width:auto; margin:0; padding:12px 25px; background:#8e44ad;">जोड़ें</button>
+                    </div>
+                    
+                    <h4 style="margin-bottom:10px; color:#2c3e50; border-top: 1px solid #ccc; padding-top: 15px;">मौजूदा कैटेगरी (डिलीट / एडिट करें)</h4>
+                    <div id="adminCategoryList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        </div>
+                </div>
+
+                <h4 style="margin-bottom:15px; color:#2c3e50; font-size:18px;">सभी यूज़र और कारीगर की लिस्ट</h4>
+                <div style="overflow-x:auto;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>रोल</th>
+                                <th>नाम, नंबर & पता</th>
+                                <th>रेटिंग</th>
+                                <th>बुकिंग स्टेटस</th>
+                                <th>एक्शन (कंट्रोल)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminUsersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="floatingSupportBtn" class="floating-support" onclick="openSupportModal()">💬 सपोर्ट / शिकायत</div>
+
+    <div id="supportModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color:#2c3e50; margin-bottom:15px;">हेल्प & सपोर्ट (एडमिन से बात करें)</h3>
+            <div id="supportChatBox" class="chat-box">
+                </div>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="supportMsgInput" placeholder="अपनी समस्या या सवाल लिखें..." style="flex:1; padding:10px; border-radius:8px; border:1px solid #ccc;">
+                <button onclick="sendSupportMessage()" class="btn-main" style="width:auto; margin:0; padding:10px 20px; background:#3498db;">भेजें</button>
+            </div>
+            <button onclick="document.getElementById('supportModal').style.display='none'" class="btn-main btn-danger" style="margin-top:15px;">बंद करें</button>
+        </div>
+    </div>
+
+    <div id="adminSupportModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color:#2c3e50; margin-bottom:15px;">यूज़र की समस्या का समाधान</h3>
+            <div id="adminSupportChatBox" class="chat-box">
+                </div>
+            <div style="display:flex; gap:10px;">
+                <input type="text" id="adminSupportMsgInput" placeholder="यूज़र को जवाब दें..." style="flex:1; padding:10px; border-radius:8px; border:1px solid #ccc;">
+                <button onclick="sendAdminSupportMessage()" class="btn-main" style="width:auto; margin:0; padding:10px 20px; background:#3498db;">रिप्लाई</button>
+            </div>
+            <button onclick="document.getElementById('adminSupportModal').style.display='none'" class="btn-main btn-danger" style="margin-top:15px;">बंद करें</button>
+        </div>
+    </div>
+
+    <div id="exitModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px; color:#2c3e50;">क्या आप ऐप बंद करना चाहते हैं?</h3>
+            <div style="display:flex; justify-content:space-around;">
+                <button onclick="closeApp()" class="btn-main" style="background:#e74c3c; width:45%;">हाँ</button>
+                <button onclick="document.getElementById('exitModal').style.display='none'" class="btn-main" style="background:#2ecc71; width:45%;">नहीं</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="bookingModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 style="color:#2c3e50; margin-bottom: 15px;">तारीख चुनें</h3>
+            <p id="bookingWorkerName" style="color:#666; margin-bottom: 15px;"></p>
+            <div class="form-group">
+                <label>काम कब से शुरू होगा?</label>
+                <input type="date" id="book_start_date" required>
+            </div>
+            <div class="form-group">
+                <label>काम कब तक चलेगा?</label>
+                <input type="date" id="book_end_date" required>
+            </div>
+            <button onclick="submitBookingRequest()" class="btn-main btn-success">बुकिंग रिक्वेस्ट भेजें</button>
+            <button onclick="document.getElementById('bookingModal').style.display='none'" class="btn-main btn-danger">रद्द करें</button>
+        </div>
+    </div>
+
+    <div id="ratingModal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 id="ratingTitle" style="color:#2c3e50;">रेटिंग दें</h3>
+            <p id="ratingDesc" style="font-size:14px; color:#666; margin-bottom:15px;">काम पूरा होने पर सही जानकारी भरें</p>
+            
+            <div class="form-group" style="text-align:left;">
+                <label>ओवरऑल स्टार रेटिंग:</label>
+                <div class="stars-container" id="starSelection">
+                    <span class="star" onclick="setStar(1)">★</span><span class="star" onclick="setStar(2)">★</span><span class="star" onclick="setStar(3)">★</span><span class="star" onclick="setStar(4)">★</span><span class="star" onclick="setStar(5)">★</span>
+                </div>
+            </div>
+
+            <div id="dynamicRatingFields" style="text-align:left;">
+                </div>
+            
+            <div class="form-group" style="text-align:left; margin-top:10px;">
+                <label>कुछ और लिखना चाहते हैं? (ऑप्शनल)</label>
+                <input type="text" id="ratingReviewText" placeholder="अपना अनुभव लिखें...">
+            </div>
+
+            <button onclick="submitRating()" class="btn-main" style="background:#2ecc71;">रेटिंग देकर फ्री करें</button>
+            <button onclick="closeRatingModal()" class="btn-main" style="background:#95a5a6; margin-top:10px;">बिना रेटिंग के बंद करें</button>
+        </div>
+    </div>
+
+    <div id="cropModal" class="modal-overlay" style="z-index: 2000;">
+        <div class="modal-content" style="max-width:95vw; width:500px;">
+            <h3 style="color:#2c3e50;">फोटो सेट करें (Crop)</h3>
+            <div style="width: 100%; max-height: 350px; overflow: hidden; margin: 15px 0;">
+                <img id="cropImage" src="" style="max-width: 100%; display:block;">
+            </div>
+            <button onclick="applyCrop()" class="btn-main" style="background:#2ecc71;">क्रॉप करके सेव करें</button>
+            <button onclick="closeCropModal()" class="btn-main" style="background:#e74c3c; margin-top:10px;">रद्द करें</button>
+        </div>
+    </div>
+
+    <div id="userDetailsModal" class="modal-overlay">
+        <div class="modal-content" style="max-width:500px; max-height: 90vh; overflow-y: auto;">
+            <h3 style="color:#2c3e50; margin-bottom:10px;">यूज़र की जानकारी</h3>
+            <p id="viewUserName" style="font-weight:bold; color:#667eea; font-size:18px;"></p>
+            <div id="viewUserRatingBadge" style="margin-top:5px; font-weight:bold;"></div>
+            
+            <h4 style="margin-top:15px; color:#555; text-align:left;">👤 प्रोफाइल फोटो:</h4>
+            <img id="viewProfileImg" class="modal-img" src="" style="width:120px; height:120px; border-radius:50%; object-fit:cover; display:block; margin: 10px auto;">
+            
+            <div id="aadhaarSectionContainer">
+                <h4 style="margin-top:15px; color:#555; text-align:left;">📷 आधार कार्ड:</h4>
+                <img id="viewAadhaarImg" class="modal-img" src="" style="max-height: 200px;">
+            </div>
+            
+            <h4 style="margin-top:20px; color:#555; text-align:left; border-bottom:1px solid #ccc; padding-bottom:5px;">📝 पुराना रिकॉर्ड (Reviews):</h4>
+            <div id="viewUserReviews" style="margin-top:10px; max-height:200px; overflow-y:auto; text-align:left;">
+                </div>
+
+            <button onclick="document.getElementById('userDetailsModal').style.display='none'" class="btn-main" style="background:#e74c3c; margin-top:15px;">बंद करें</button>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 🔴 FIREBASE CONNECTION (LIVE)
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCRzhMYKceMEZCoT6kieh9XE7jNF_u73Ik",
+            authDomain: "kamgar-mela.firebaseapp.com",
+            databaseURL: "https://kamgar-mela-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "kamgar-mela",
+            storageBucket: "kamgar-mela.firebasestorage.app",
+            messagingSenderId: "339505445879",
+            appId: "1:339505445879:web:ebc792bd39fdf4dd830cf2"
+        };
+        
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        console.log("🔥 Firebase Connected!");
+
+        /* ================= STATE & DATA ================= */
+        let users = [];
+        let currentUser = null; 
+        let currentUserId = sessionStorage.getItem('sessionUID'); 
+        let isAdminActive = sessionStorage.getItem('adminActive') === 'true';
+
+        let categories = ["ड्राइवर", "राज मिस्त्री", "मजदूर", "बढ़ई", "पॉलिश वाले", "टाइल्स कारीगर"];
+        const colorMap = { "ड्राइवर": "#fef9e7", "राज मिस्त्री": "#fdedec", "मजदूर": "#e8f8f5", "बढ़ई": "#fdf2e9", "पॉलिश वाले": "#f4ecf7", "टाइल्स कारीगर": "#ebf5fb" };
+        function getBgColor(cat) { return colorMap[cat] || "#ffffff"; }
+
+        /* ================= REAL-TIME DB LISTENER ================= */
+        db.collection("users").onSnapshot((snapshot) => {
+            users = [];
+            snapshot.forEach((doc) => {
+                users.push({ docId: doc.id, ...doc.data() });
+            });
+
+            if (currentUserId) {
+                currentUser = users.find(u => u.docId === currentUserId);
+                if (!currentUser && currentSection !== 'auth') logout(); 
+                checkBlockedStatus(); // NEW: Check if user is blocked on every update
+                updateSupportChatUI(); // NEW: Update chat if modal is open
+            }
+
+            if(currentSection === 'home') renderHome();
+            if(currentSection === 'profile') renderProfile();
+            if(currentSection === 'admin' && isAdminActive) {
+                renderAdminDashboard();
+                renderAdminSupportTickets(); // NEW
+            }
+        });
+
+        db.collection("settings").doc("categories").onSnapshot((doc) => {
+            if(doc.exists) { categories = doc.data().list; } 
+            else { db.collection("settings").doc("categories").set({ list: categories }); }
+            populateCategories();
+            if(currentSection === 'admin' && isAdminActive) renderAdminCategories();
+        });
+
+        /* ================= INITIALIZATION ================= */
+        window.onload = () => {
+            populateDOB(); 
+            nav('home'); 
+            resetTimer();
+            if(currentUserId) document.getElementById('floatingSupportBtn').style.display = 'block';
+        };
+
+        function populateDOB() {
+            let d="<option value=''>दिन</option>", m="<option value=''>महीना</option>", y="<option value=''>वर्ष</option>";
+            for(let i=1; i<=31; i++) d+=`<option value="${i<10?'0'+i:i}">${i}</option>`;
+            for(let i=1; i<=12; i++) m+=`<option value="${i<10?'0'+i:i}">${i}</option>`;
+            for(let i=2010; i>=1950; i--) y+=`<option value="${i}">${i}</option>`;
+            document.querySelectorAll('.dob-d').forEach(el => el.innerHTML = d);
+            document.querySelectorAll('.dob-m').forEach(el => el.innerHTML = m);
+            document.querySelectorAll('.dob-y').forEach(el => el.innerHTML = y);
+        }
+        
+        function populateCategories() {
+            let sel = document.getElementById('work_cat');
+            if(sel) {
+                sel.innerHTML = `<option value="">काम चुनें...</option>`;
+                categories.forEach(c => sel.innerHTML += `<option value="${c}">${c}</option>`);
+            }
+        }
+
+        /* NEW: Block Status Check */
+        function checkBlockedStatus() {
+            if(currentUser && currentUser.isBlocked) {
+                document.getElementById('blockedBanner').style.display = 'block';
+            } else {
+                document.getElementById('blockedBanner').style.display = 'none';
+            }
+        }
+
+        /* ================= NAVIGATION ================= */
+        let currentSection = 'home';
+        function nav(section, push = true) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active-section'));
+            document.querySelectorAll('.nav-buttons button').forEach(b => b.classList.remove('active'));
+            document.getElementById(section).classList.add('active-section');
+            if(document.getElementById('nav-'+section)) document.getElementById('nav-'+section).classList.add('active');
+            
+            currentSection = section;
+            if(section === 'home') renderHome();
+            if(section === 'profile') {
+                if(!currentUser) { alert("कृपया पहले लॉगिन करें!"); nav('auth'); return; }
+                renderProfile();
+            }
+            if(section === 'auth') {
+                if(currentUser) { nav('profile'); return; }
+                toggleAuth('login');
+            }
+            if(section === 'admin' && isAdminActive) {
+                document.getElementById('adminLoginBox').style.display = 'none';
+                document.getElementById('adminDashboardBox').style.display = 'block';
+                renderAdminDashboard();
+                renderAdminCategories();
+                renderAdminSupportTickets();
+            }
+
+            if(push) history.pushState({ page: section }, '', '#' + section);
+        }
+
+        window.onpopstate = function(event) {
+            if(event.state && event.state.page && event.state.page !== 'home') {
+                nav(event.state.page, false);
+            } else {
+                document.getElementById('exitModal').style.display = 'flex';
+                history.pushState({ page: 'home' }, '', '#home');
+            }
+        };
+        history.pushState({ page: 'home' }, '', '#home');
+        
+        function closeApp() { 
+            if (navigator.app) { navigator.app.exitApp(); } 
+            else if (navigator.device) { navigator.device.exitApp(); } 
+            else { window.close(); window.location.href = "about:blank"; }
+        }
+
+        function resetTimer() {
+            clearTimeout(window.timeout);
+            if(currentUser) window.timeout = setTimeout(() => { alert("सुरक्षा कारणों से ऑटो-लॉगआउट हो गया है।"); logout(); }, 15 * 60 * 1000);
+        }
+        document.onmousemove = resetTimer; document.ontouchstart = resetTimer;
+
+        function logout() { 
+            sessionStorage.clear(); localStorage.clear();
+            currentUserId = null; currentUser = null;
+            alert("आप सफलतापूर्वक लॉगआउट हो गए हैं।");
+            window.location.href = window.location.origin + window.location.pathname; 
+        }
+
+        function adminLogout() {
+            sessionStorage.clear(); localStorage.clear();
+            isAdminActive = false;
+            alert("एडमिन पैनल से लॉगआउट हो गया।");
+            window.location.href = window.location.origin + window.location.pathname;
+        }
+
+        function shareOnWhatsApp() {
+            let appLink = "https://your-app-link-here.com"; 
+            let message = "कारीगरों और मज़दूरों को आसानी से खोजने और बुक करने के लिए 'कामगार कनेक्ट' ऐप का उपयोग करें! यहाँ से खोलें: " + appLink;
+            window.open("https://api.whatsapp.com/send?text=" + encodeURIComponent(message), "_blank");
+        }
+
+        /* ================= HOME RENDER ================= */
+        function getRating(user) { return user.ratingCount === 0 ? "0" : (user.ratingSum / user.ratingCount).toFixed(1); }
+
+        function renderHome() {
+            const container = document.getElementById('workersContainer');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            container.innerHTML = '';
+            
+            let workers = users.filter(u => u.works && u.works.length > 0);
+            
+            if(workers.length === 0) {
+                container.innerHTML = `<p style="text-align:center; width:100%; grid-column:1/-1; color:#7f8c8d;">अभी तक कोई कारीगर रजिस्टर्ड नहीं है।</p>`;
+                return;
+            }
+
+            workers.forEach(w => {
+                let match = w.name.toLowerCase().includes(search) || (w.address && w.address.toLowerCase().includes(search)) || w.works.some(wk => wk.cat.toLowerCase().includes(search));
+                if(!match) return;
+
+                let isBooked = (w.bookedBy !== null && w.bookingStatus === 'accepted');
+                let isPending = (w.bookedBy !== null && w.bookingStatus === 'pending');
+                
+                let actionHtml = '';
+                
+                // NEW: If Current User is BLOCKED, they can't see the book button.
+                if(currentUser && currentUser.isBlocked) {
+                    actionHtml = `<div class="booked-badge" style="background:#7f8c8d;">🚫 आप बुक नहीं कर सकते (ब्लॉक)</div>`;
+                } else if(isBooked) { 
+                    actionHtml = `<div class="booked-badge">🚫 बुक है (${w.bookingEndDate} तक)</div>`; 
+                } else if(isPending) {
+                    actionHtml = `<div class="pending-badge">⏳ बुकिंग पेंडिंग (जवाब का इंतज़ार)</div>`; 
+                } else {
+                    if(!currentUser) actionHtml = `<button onclick="nav('auth')" class="btn-main" style="padding:10px; font-size:14px; border-radius:20px;">लॉगिन / बुक करें</button>`;
+                    else actionHtml = `
+                        <p style="font-weight:700; margin:8px 0; color:#2c3e50;">📞 ${w.phone}</p>
+                        <button onclick="openBookingModal('${w.docId}', '${w.name}')" class="btn-main" style="background:#2ecc71; padding:10px; font-size:14px; border-radius:20px;">✅ अभी बुक करें</button>`;
+                }
+
+                let skillsHtml = w.works.map(wk => `<span class="skill-badge">${wk.cat} (${wk.exp})</span>`).join('');
+                let cardColor = isBooked ? "#ffffff" : getBgColor(w.works[0].cat);
+                let addressHtml = w.address ? `<p style="font-size:13px; color:#666; margin-bottom:10px;">📍 ${w.address}</p>` : '';
+
+                let card = document.createElement('div');
+                card.className = 'worker-card'; card.style.background = cardColor;
+                card.innerHTML = `
+                    <div class="rating-badge" style="cursor:pointer;" onclick="viewUserDetails('${w.docId}', true)">⭐ ${getRating(w)} <br><small>रिव्यू देखें</small></div>
+                    <img src="${w.photo}" class="profile-pic" onclick="viewUserDetails('${w.docId}', true)" style="cursor:pointer;">
+                    <h3 style="color:#2c3e50; margin-bottom:5px; font-weight:700;">${w.name}</h3>
+                    ${addressHtml}
+                    <div class="skills-container">${skillsHtml}</div>
+                    <div style="margin-top:15px;">${actionHtml}</div>`;
+                container.appendChild(card);
+            });
+        }
+
+        /* ================= NEW BOOKING SYSTEM ================= */
+        let selectedWorkerIdForBooking = null;
+
+        function openBookingModal(workerDocId, workerName) {
+            if(currentUser.isBlocked) { alert("आपकी आईडी ब्लॉक है। आप बुकिंग नहीं कर सकते।"); return; }
+            selectedWorkerIdForBooking = workerDocId;
+            document.getElementById('bookingWorkerName').innerText = "कारीगर: " + workerName;
+            document.getElementById('book_start_date').value = '';
+            document.getElementById('book_end_date').value = '';
+            document.getElementById('bookingModal').style.display = 'flex';
+        }
+
+        async function submitBookingRequest() {
+            let start = document.getElementById('book_start_date').value;
+            let end = document.getElementById('book_end_date').value;
+            
+            if(!start || !end) { alert("कृपया शुरू और खत्म होने की तारीख चुनें!"); return; }
+            if(new Date(start) > new Date(end)) { alert("शुरू होने की तारीख खत्म होने की तारीख से पहले होनी चाहिए!"); return; }
+
+            try {
+                await db.collection("users").doc(selectedWorkerIdForBooking).update({
+                    bookedBy: currentUser.docId, bookingStatus: 'pending', bookingStartDate: start, bookingEndDate: end
+                });
+                alert(`कारीगर को बुकिंग रिक्वेस्ट भेज दी गई है। उनके स्वीकार करने का इंतज़ार करें।`);
+                document.getElementById('bookingModal').style.display = 'none';
+            } catch(e) { alert("Error: " + e.message); }
+        }
+
+        async function acceptBooking(workerDocId) {
+            try { await db.collection("users").doc(workerDocId).update({ bookingStatus: 'accepted' }); alert("आपने बुकिंग स्वीकार कर ली है!"); } catch(e) { alert(e.message); }
+        }
+
+        async function rejectBooking(workerDocId) {
+            if(confirm("क्या आप इस बुकिंग रिक्वेस्ट को मना करना चाहते हैं?")) {
+                try {
+                    await db.collection("users").doc(workerDocId).update({ bookedBy: null, bookingStatus: null, bookingStartDate: null, bookingEndDate: null });
+                    alert("बुकिंग रिक्वेस्ट मना कर दी गई है।");
+                } catch(e) { alert(e.message); }
+            }
+        }
+
+        /* ================= AUTHENTICATION ================= */
+        function toggleAuth(type) {
+            document.getElementById('loginBox').style.display = type==='login'?'block':'none';
+            document.getElementById('registerBox').style.display = type==='register'?'block':'none';
+            document.getElementById('forgotBox').style.display = type==='forgot'?'block':'none';
+        }
+
+        let tempAadhaarPhoto = null; let tempProfilePhoto = null; let cropper = null; let currentCropType = '';
+
+        function openCropperModal(e, type) {
+            let file = e.target.files[0]; if (!file) return; currentCropType = type;
+            let url = URL.createObjectURL(file); let image = document.getElementById('cropImage'); image.src = url;
+            document.getElementById('cropModal').style.display = 'flex';
+            if(cropper) { cropper.destroy(); }
+            let ratio = (type === 'profile' || type === 'updateProfile') ? 1 : NaN;
+            cropper = new Cropper(image, { aspectRatio: ratio, viewMode: 1, autoCropArea: 0.9 }); e.target.value = ''; 
+        }
+
+        function closeCropModal() { document.getElementById('cropModal').style.display = 'none'; if(cropper) cropper.destroy(); }
+
+        function applyCrop() {
+            if(!cropper) return;
+            let canvas = cropper.getCroppedCanvas({ maxWidth: 800, maxHeight: 800 });
+            let base64 = canvas.toDataURL('image/jpeg', 0.7); 
+            if(currentCropType === 'profile') { tempProfilePhoto = base64; document.getElementById('reg_profile_preview').src = base64; document.getElementById('reg_profile_preview').style.display = 'inline-block'; } 
+            else if(currentCropType === 'aadhaar') { tempAadhaarPhoto = base64; document.getElementById('reg_aadhaar_preview').src = base64; document.getElementById('reg_aadhaar_preview').style.display = 'inline-block'; } 
+            else if (currentCropType === 'updateProfile') {
+                document.getElementById('p_photo_preview').src = "https://i.gifer.com/ZKZg.gif"; 
+                db.collection("users").doc(currentUser.docId).update({ photo: base64 }).then(() => { alert("प्रोफाइल फोटो अपडेट हो गई!"); }).catch(err => alert("Error: " + err.message));
+            }
+            closeCropModal();
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            let btn = document.getElementById('btnRegister'); let phone = document.getElementById('r_phone').value;
+            if(!/^\d{10}$/.test(phone)) { alert("मोबाइल नंबर ठीक 10 अंकों का होना चाहिए!"); return; }
+            if(users.some(u => u.phone === phone)) { alert("यह मोबाइल नंबर पहले से रजिस्टर्ड है!"); return; }
+            if(!tempProfilePhoto || !tempAadhaarPhoto) { alert("कृपया अपनी प्रोफाइल और आधार फोटो क्रॉप करके अपलोड करें!"); return; }
+
+            btn.disabled = true; btn.innerText = "सेव हो रहा है... ⏳";
+            try {
+                let dob = `${document.getElementById('r_day').value}-${document.getElementById('r_month').value}-${document.getElementById('r_year').value}`;
+                let newUser = {
+                    name: document.getElementById('r_name').value, fatherName: document.getElementById('r_father').value,
+                    address: document.getElementById('r_address').value, phone: phone, pwd: document.getElementById('r_pwd').value,
+                    dob: dob, photo: tempProfilePhoto, aadhaarPhoto: tempAadhaarPhoto, 
+                    works: [], bookedBy: null, bookingStatus: null, bookingStartDate: null, bookingEndDate: null,
+                    ratingSum: 0, ratingCount: 0, history: [], reviews: [], isBlocked: false, supportChat: [] // NEW FIELDS
+                };
+                
+                let docRef = await db.collection("users").add(newUser);
+                currentUserId = docRef.id; currentUser = { docId: docRef.id, ...newUser }; 
+                sessionStorage.setItem('sessionUID', currentUserId);
+                
+                tempProfilePhoto = null; tempAadhaarPhoto = null; updateNav(); alert("रजिस्ट्रेशन सफल!"); nav('profile'); e.target.reset(); 
+                document.getElementById('reg_aadhaar_preview').style.display = 'none'; document.getElementById('reg_profile_preview').style.display = 'none';
+                document.getElementById('floatingSupportBtn').style.display = 'block'; // NEW
+            } catch (err) { alert("एरर: " + err.message); } finally { btn.disabled = false; btn.innerText = "रजिस्टर करें"; }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            let user = users.find(u => u.phone === document.getElementById('l_phone').value && u.pwd === document.getElementById('l_pwd').value);
+            if(user) { 
+                currentUserId = user.docId; currentUser = user; sessionStorage.setItem('sessionUID', currentUserId); 
+                updateNav(); document.getElementById('floatingSupportBtn').style.display = 'block'; nav('home'); 
+            }
+            else alert("गलत मोबाइल नंबर या पासवर्ड!");
+        }
+
+        function handleForgot(e) {
+            e.preventDefault();
+            let dob = `${document.getElementById('f_day').value}-${document.getElementById('f_month').value}-${document.getElementById('f_year').value}`;
+            let user = users.find(u => u.phone === document.getElementById('f_phone').value && u.dob === dob);
+            if(user) { alert(`पहचान कन्फर्म! आपका पासवर्ड है: ${user.pwd}`); toggleAuth('login'); } else alert("जानकारी मैच नहीं हुई!");
+        }
+
+        function updateNav() {
+            document.getElementById('nav-auth').style.display = currentUserId ? 'none' : 'inline-block';
+            document.getElementById('nav-profile').style.display = currentUserId ? 'inline-block' : 'none';
+            resetTimer(); checkBlockedStatus();
+        }
+
+        /* ================= HELP & SUPPORT (FEEDBACK) CHAT ================= */
+        
+        function openSupportModal() {
+            document.getElementById('supportModal').style.display = 'flex';
+            updateSupportChatUI();
+            setTimeout(() => { let box = document.getElementById('supportChatBox'); box.scrollTop = box.scrollHeight; }, 100);
+        }
+
+        function updateSupportChatUI() {
+            if(!currentUser) return;
+            let chatBox = document.getElementById('supportChatBox');
+            chatBox.innerHTML = '';
+            let chats = currentUser.supportChat || [];
+            
+            if(chats.length === 0) {
+                chatBox.innerHTML = '<p style="text-align:center; color:#888; font-size:14px; margin-top:20px;">एडमिन को अपना सवाल या शिकायत यहाँ भेजें।</p>';
+                return;
+            }
+
+            chats.forEach(msg => {
+                let isUser = msg.sender === 'user';
+                let msgClass = isUser ? 'msg-user' : 'msg-admin';
+                let senderName = isUser ? 'आप' : 'एडमिन';
+                chatBox.innerHTML += `
+                    <div class="chat-msg ${msgClass}">
+                        <strong style="font-size:12px;">${senderName}:</strong><br>
+                        ${msg.text}
+                        <span class="msg-time">${msg.time}</span>
+                    </div>`;
+            });
+            // Auto scroll to bottom smoothly
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendSupportMessage() {
+            let input = document.getElementById('supportMsgInput');
+            let text = input.value.trim();
+            if(!text) return;
+            
+            input.value = ''; // clear instantly
+            let timestamp = new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+            let newMsg = { sender: 'user', text: text, time: timestamp };
+            
+            let updatedChats = currentUser.supportChat ? [...currentUser.supportChat] : [];
+            updatedChats.push(newMsg);
+
+            try {
+                await db.collection("users").doc(currentUser.docId).update({ supportChat: updatedChats });
+            } catch(e) { alert(e.message); }
+        }
+
+
+        /* ================= PROFILE & DASHBOARDS ================= */
+        function renderProfile() {
+            if(!currentUser) return;
+            document.getElementById('p_name').innerText = currentUser.name;
+            document.getElementById('p_father_name').innerText = "पिता: " + (currentUser.fatherName ? currentUser.fatherName : "-");
+            document.getElementById('p_photo_preview').src = currentUser.photo;
+            document.getElementById('p_phone_input').value = currentUser.phone;
+            document.getElementById('p_address_input').value = currentUser.address || "";
+            document.getElementById('p_rating').innerText = getRating(currentUser);
+
+            // Customer Dash
+            let myBookings = users.filter(u => u.bookedBy === currentUser.docId);
+            let custDash = document.getElementById('customerDashboard');
+            let custList = document.getElementById('myBookingsList');
+            custList.innerHTML = '';
+            
+            if(myBookings.length > 0) {
+                custDash.style.display = 'block';
+                myBookings.forEach(w => {
+                    let isPending = w.bookingStatus === 'pending';
+                    let bgClass = isPending ? 'pending-dash' : 'cust-dash';
+                    let statusText = isPending ? '<span style="color:#f39c12;">⏳ रिक्वेस्ट पेंडिंग</span>' : '<span style="color:#27ae60;">✅ बुकिंग कन्फर्म</span>';
+                    
+                    let actions = isPending ? 
+                        `<button onclick="rejectBooking('${w.docId}')" class="btn-small btn-danger">रिक्वेस्ट कैंसिल करें</button>` :
+                        `<button onclick="viewUserDetails('${w.docId}', true)" class="btn-small btn-aadhaar">डिटेल / रिव्यू देखें</button>
+                         <button onclick="openRatingModal('${w.docId}', 'worker')" class="btn-small" style="background:#e74c3c;">काम खत्म (रेटिंग दें)</button>`;
+
+                    custList.innerHTML += `
+                        <div class="dashboard-card ${bgClass}">
+                            <h4 style="color:#d35400;">👷 ${w.name} ${statusText}</h4>
+                            <p style="margin:5px 0;">तारीख: <b>${w.bookingStartDate} से ${w.bookingEndDate}</b> | फोन: ${w.phone}</p>
+                            <div class="action-row">${actions}</div>
+                        </div>`;
+                });
+            } else { custDash.style.display = 'none'; }
+
+            // Worker Dash
+            let workerDash = document.getElementById('workerDashboard');
+            let workerList = document.getElementById('whoBookedMeList');
+            workerList.innerHTML = '';
+            
+            if(currentUser.bookedBy !== null) {
+                workerDash.style.display = 'block';
+                let customer = users.find(u => u.docId === currentUser.bookedBy);
+                if(customer) {
+                    let isPending = currentUser.bookingStatus === 'pending';
+                    let bgClass = isPending ? 'pending-dash' : 'worker-dash';
+                    
+                    let actions = isPending ? 
+                        `<button onclick="acceptBooking('${currentUser.docId}')" class="btn-small btn-success">रिक्वेस्ट स्वीकार करें</button>
+                         <button onclick="rejectBooking('${currentUser.docId}')" class="btn-small btn-danger">मना करें</button>
+                         <button onclick="viewUserDetails('${customer.docId}', false)" class="btn-small btn-aadhaar">ग्राहक का रिकॉर्ड देखें</button>` :
+                        `<button onclick="viewUserDetails('${customer.docId}', false)" class="btn-small btn-aadhaar">ग्राहक की डिटेल देखें</button>
+                         <button onclick="openRatingModal('${customer.docId}', 'customer')" class="btn-small" style="background:#2ecc71;">काम पूरा हुआ (फ्री करें)</button>`;
+
+                    workerList.innerHTML = `
+                        <div class="dashboard-card ${bgClass}">
+                            <h4 style="color:#27ae60;">👤 ग्राहक: ${customer.name}</h4>
+                            <p style="margin:5px 0;">फोन: ${customer.phone} | तारीख: <b>${currentUser.bookingStartDate} से ${currentUser.bookingEndDate}</b></p>
+                            <div class="action-row">${actions}</div>
+                        </div>`;
+                }
+            } else { workerDash.style.display = 'none'; }
+
+            renderHistory();
+
+            // Skills
+            let skillsList = document.getElementById('mySkillsList');
+            if(!currentUser.works || currentUser.works.length === 0) { skillsList.innerHTML = `<p style="color:#e74c3c; font-weight:bold;">आप अभी लिस्ट में नहीं दिख रहे हैं। नीचे काम जोड़ें।</p>`; } 
+            else {
+                skillsList.innerHTML = currentUser.works.map((w, index) => `
+                    <div style="background:#fff; border:1px solid #ddd; padding:12px; border-radius:10px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+                        <span><b style="color:#667eea;">${w.cat}</b> (अनुभव: ${w.exp})</span>
+                        <button onclick="removeWork(${index})" class="btn-small btn-danger" style="border-radius:20px;">हटाएं</button>
+                    </div>`).join('');
+            }
+        }
+
+        function renderHistory() {
+            let tbody = document.getElementById('myHistoryList');
+            let historyList = currentUser.history || [];
+            tbody.innerHTML = '';
+            if(historyList.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">कोई पुरानी बुकिंग नहीं है</td></tr>';
+                return;
+            }
+            [...historyList].reverse().forEach(h => {
+                let rebookBtn = '';
+                if(h.type === 'worker') {
+                    let wCheck = users.find(u=>u.docId === h.otherPartyId);
+                    let isBusy = wCheck && wCheck.bookedBy !== null && wCheck.bookingStatus === 'accepted';
+                    if(currentUser.isBlocked) rebookBtn = `<span style="color:red; font-size:12px;">आप ब्लॉक हैं</span>`;
+                    else if(isBusy) rebookBtn = `<span style="color:red; font-size:12px;">अभी बुक हैं</span>`;
+                    else rebookBtn = `<button onclick="openBookingModal('${h.otherPartyId}', '${h.otherPartyName}')" class="btn-small btn-success" style="padding:5px 10px;">Rebook</button>`;
+                }
+                
+                tbody.innerHTML += `<tr>
+                    <td><b>${h.otherPartyName}</b><br><span style="font-size:11px;color:#888;">${h.type==='worker'?'कारीगर':'ग्राहक'}</span></td>
+                    <td style="font-size:12px;">${h.startDate} <br>से<br> ${h.endDate}</td>
+                    <td><span style="color:green;font-weight:bold;">पूरा हुआ</span><br><span style="font-size:11px;">(${h.dateCompleted})</span></td>
+                    <td>${rebookBtn}</td>
+                </tr>`;
+            });
+        }
+
+        async function updateProfileField(field, inputId) {
+            let val = document.getElementById(inputId).value;
+            if(val) { try { let updateObj = {}; updateObj[field] = val; await db.collection("users").doc(currentUser.docId).update(updateObj); alert("डेटा अपडेट हो गया!"); } catch(err) { alert("Error: " + err.message); } }
+        }
+
+        async function addWork() {
+            let cat = document.getElementById('work_cat').value, exp = document.getElementById('work_exp').value;
+            if(!cat || !exp) { alert("कृपया काम और अनुभव दोनों भरें!"); return; }
+            let updatedWorks = currentUser.works ? [...currentUser.works] : []; updatedWorks.push({cat: cat, exp: exp});
+            try { await db.collection("users").doc(currentUser.docId).update({ works: updatedWorks }); document.getElementById('work_cat').value = ''; document.getElementById('work_exp').value = ''; alert("काम जुड़ गया!"); } catch(e) { alert(e.message); }
+        }
+
+        async function removeWork(index) { let updatedWorks = [...currentUser.works]; updatedWorks.splice(index, 1); await db.collection("users").doc(currentUser.docId).update({ works: updatedWorks }); }
+
+        /* ================= AADHAAR & PROFILE VIEW ================= */
+        function viewUserDetails(userDocId, isWorker) {
+            let user = users.find(u => u.docId === userDocId);
+            document.getElementById('viewUserName').innerText = user.name + (isWorker ? " (कारीगर)" : " (ग्राहक)");
+            document.getElementById('viewUserRatingBadge').innerHTML = `⭐ ${getRating(user)}/5 (${user.ratingCount || 0} रिव्यु)`;
+            document.getElementById('viewProfileImg').src = user.photo;
+            
+            if(isAdminActive || currentUserId === userDocId || (currentUser && currentUser.bookedBy === userDocId) || (currentUser && user.bookedBy === currentUser.docId)) {
+                document.getElementById('aadhaarSectionContainer').style.display = 'block';
+                document.getElementById('viewAadhaarImg').src = user.aadhaarPhoto;
+            } else { document.getElementById('aadhaarSectionContainer').style.display = 'none'; }
+
+            let reviewContainer = document.getElementById('viewUserReviews'); reviewContainer.innerHTML = '';
+            let reviews = user.reviews || [];
+            if(reviews.length === 0) { reviewContainer.innerHTML = '<p style="color:#888;">अभी तक कोई रिकॉर्ड/रिव्यू नहीं है।</p>'; } 
+            else {
+                reviews.forEach(r => {
+                    let metricHtml = '';
+                    if(r.metrics.work) metricHtml += `<b>काम:</b> ${r.metrics.work} | `;
+                    if(r.metrics.payment) metricHtml += `<b>लेनदेन:</b> ${r.metrics.payment} | `;
+                    if(r.metrics.behaviour) metricHtml += `<b>व्यवहार:</b> ${r.metrics.behaviour}`;
+                    
+                    reviewContainer.innerHTML += `
+                        <div class="review-box">
+                            <div style="font-size:12px; color:#667eea; margin-bottom:5px;"><b>${r.reviewerName}</b> ने लिखा (${r.date}):</div>
+                            <div style="font-size:13px; color:#444; margin-bottom:5px;">${metricHtml}</div>
+                            <div style="font-size:14px; font-style:italic;">"${r.text || 'कोई टिप्पणी नहीं'}"</div>
+                            <div style="color:#f1c40f; font-size:14px; margin-top:5px;">${'★'.repeat(r.stars)}</div>
+                        </div>`;
+                });
+            }
+            document.getElementById('userDetailsModal').style.display = 'flex';
+        }
+
+        /* ================= DETAILED RATING SYSTEM ================= */
+        let targetUserDocId = null; let ratingType = ''; let selectedStars = 0;
+
+        function openRatingModal(id, type) {
+            targetUserDocId = id; ratingType = type; selectedStars = 0;
+            let targetUser = users.find(u => u.docId === id);
+            document.getElementById('ratingTitle').innerText = `${targetUser.name} का काम/रिकॉर्ड कैसा रहा?`;
+            setStar(0); document.getElementById('ratingReviewText').value = '';
+            
+            let dynamicFields = document.getElementById('dynamicRatingFields');
+            if(type === 'worker') {
+                dynamicFields.innerHTML = `
+                    <div class="form-group"><label>काम कैसा किया?</label><select id="metric_work"><option value="बहुत अच्छा">बहुत अच्छा</option><option value="अच्छा">अच्छा</option><option value="औसत">औसत</option><option value="बुरा">बुरा</option></select></div>
+                    <div class="form-group"><label>कारीगर का व्यवहार कैसा था?</label><select id="metric_behaviour"><option value="बहुत अच्छा">बहुत अच्छा</option><option value="अच्छा">अच्छा</option><option value="बुरा">बुरा</option></select></div>`;
+            } else if(type === 'customer') {
+                dynamicFields.innerHTML = `
+                    <div class="form-group"><label>पैसे का लेन-देन कैसा रहा?</label><select id="metric_payment"><option value="समय पर पूरा पैसा दिया">समय पर पूरा पैसा दिया</option><option value="लेट दिया/किस्तों में दिया">लेट दिया/किस्तों में दिया</option><option value="पैसे काटे/विवाद किया">पैसे काटे/विवाद किया</option></select></div>
+                    <div class="form-group"><label>ग्राहक का व्यवहार कैसा था?</label><select id="metric_behaviour"><option value="बहुत अच्छा">बहुत अच्छा</option><option value="अच्छा">अच्छा</option><option value="बुरा">बुरा</option></select></div>`;
+            } else { dynamicFields.innerHTML = ''; }
+            document.getElementById('ratingModal').style.display = 'flex';
+        }
+        function setStar(num) { selectedStars = num; document.querySelectorAll('.star').forEach((s, i) => s.classList.toggle('active', i < num)); }
+        
+        function submitRating() { if(selectedStars === 0) { alert("कृपया कम से कम 1 स्टार चुनें!"); return; } processRelease(selectedStars); }
+        function closeRatingModal() { if(confirm(ratingType === 'admin' ? "बिना रेट किये बंद करें?" : "क्या आप बिना रेटिंग दिए बुकिंग खत्म/फ्री करना चाहते हैं?")) processRelease(0); }
+
+        async function processRelease(stars) {
+            let targetUser = users.find(u => u.docId === targetUserDocId);
+            document.getElementById('ratingModal').style.display = 'none';
+
+            try {
+                let today = new Date().toLocaleDateString('en-GB');
+
+                if(stars > 0) {
+                    let reviewText = document.getElementById('ratingReviewText').value;
+                    let metrics = {};
+                    if(ratingType === 'worker') { metrics.work = document.getElementById('metric_work').value; metrics.behaviour = document.getElementById('metric_behaviour').value; } 
+                    else if(ratingType === 'customer') { metrics.payment = document.getElementById('metric_payment').value; metrics.behaviour = document.getElementById('metric_behaviour').value; }
+
+                    let reviewObj = { reviewerName: currentUser.name, stars: stars, text: reviewText, metrics: metrics, date: today };
+                    let updatedReviews = targetUser.reviews ? [...targetUser.reviews] : []; updatedReviews.push(reviewObj);
+
+                    await db.collection("users").doc(targetUser.docId).update({ ratingSum: (targetUser.ratingSum || 0) + stars, ratingCount: (targetUser.ratingCount || 0) + 1, reviews: updatedReviews });
+                    alert(`रिव्यू सेव हो गया!`);
+                }
+                if(ratingType === 'admin') return; 
+
+                let workerDocId = ratingType === 'worker' ? targetUser.docId : currentUser.docId;
+                let workerData = users.find(u => u.docId === workerDocId);
+                let customerDocId = workerData.bookedBy; let customerData = users.find(u => u.docId === customerDocId);
+
+                if(workerData && customerData) {
+                    let start = workerData.bookingStartDate || "?", end = workerData.bookingEndDate || "?";
+                    let wHist = workerData.history ? [...workerData.history] : []; wHist.push({ type: 'customer', otherPartyId: customerData.docId, otherPartyName: customerData.name, startDate: start, endDate: end, dateCompleted: today });
+                    await db.collection("users").doc(workerDocId).update({ history: wHist });
+
+                    let cHist = customerData.history ? [...customerData.history] : []; cHist.push({ type: 'worker', otherPartyId: workerData.docId, otherPartyName: workerData.name, startDate: start, endDate: end, dateCompleted: today });
+                    await db.collection("users").doc(customerDocId).update({ history: cHist });
+                }
+                await db.collection("users").doc(workerDocId).update({ bookedBy: null, bookingStatus: null, bookingStartDate: null, bookingEndDate: null });
+            } catch(e) { alert(e.message); }
+        }
+
+        /* ================= MASTER ADMIN SYSTEM ================= */
+        function toggleAdminAuth(type) { document.getElementById('adminLoginBox').style.display = type==='login'?'block':'none'; document.getElementById('adminForgotBox').style.display = type==='forgot'?'block':'none'; }
+        function adminLogin() {
+            let passInput = document.getElementById('a_pwd').value;
+            if(passInput === "142212") { isAdminActive = true; sessionStorage.setItem('adminActive', 'true'); document.getElementById('adminLoginBox').style.display = 'none'; document.getElementById('adminDashboardBox').style.display = 'block'; renderAdminDashboard(); renderAdminCategories(); renderAdminSupportTickets(); } 
+            else alert("गलत पासवर्ड!");
+        }
+        function adminForgot() { let dob = `${document.getElementById('af_day').value}-${document.getElementById('af_month').value}-${document.getElementById('af_year').value}`; if(dob === "12-07-1994") { alert("एडमिन पासवर्ड है: 142212"); toggleAdminAuth('login'); } else alert("गलत जन्म तिथि!"); }
+
+        /* Admin Category Control */
+        async function adminAddCategory() {
+            let newCat = document.getElementById('newCatInput').value.trim();
+            if(newCat) { let updatedList = [...categories, newCat]; await db.collection("settings").doc("categories").set({ list: updatedList }); document.getElementById('newCatInput').value = ''; alert(`कैटेगरी '${newCat}' लाइव जुड़ गई!`); }
+        }
+
+        function renderAdminCategories() {
+            let container = document.getElementById('adminCategoryList'); if(!container) return; container.innerHTML = '';
+            categories.forEach((cat, index) => {
+                container.innerHTML += `
+                    <div style="background:#fff; border:1px solid #ccc; padding:8px 12px; border-radius:8px; display:flex; align-items:center; gap:10px; box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+                        <span style="font-weight:600; color:#333;">${cat}</span>
+                        <button onclick="adminEditCategory(${index})" style="background:#f39c12; border:none; padding:5px 10px; border-radius:5px; color:white; cursor:pointer;">✏️</button>
+                        <button onclick="adminDeleteCategory(${index})" style="background:#e74c3c; border:none; padding:5px 10px; border-radius:5px; color:white; cursor:pointer;">🗑️</button>
+                    </div>`;
+            });
+        }
+        async function adminEditCategory(index) { let newName = prompt("नया नाम:", categories[index]); if(newName && newName.trim()!=="") { let updatedList = [...categories]; updatedList[index] = newName.trim(); await db.collection("settings").doc("categories").set({ list: updatedList }); } }
+        async function adminDeleteCategory(index) { if(confirm("सच में डिलीट करना है?")) { let updatedList = [...categories]; updatedList.splice(index, 1); await db.collection("settings").doc("categories").set({ list: updatedList }); } }
+
+        /* Admin User Table & BLocking */
+        function renderAdminDashboard() {
+            let tbody = document.getElementById('adminUsersTable'); tbody.innerHTML = '';
+            users.forEach(u => {
+                let role = (u.works && u.works.length > 0) ? `<span style="color:#2980b9;font-weight:bold;">कारीगर</span>` : `<span style="color:#e67e22;font-weight:bold;">ग्राहक</span>`;
+                let status = u.bookedBy ? (u.bookingStatus==='pending' ? `<span style="color:#f39c12; font-weight:bold;">पेंडिंग</span>` : `<span style="color:red; font-weight:bold;">बुक है</span>`) : `<span style="color:green; font-weight:bold;">फ्री है</span>`;
+                let addressTxt = u.address ? u.address : "पता नहीं दिया";
+                let blockText = u.isBlocked ? "अनब्लॉक करें" : "ब्लॉक करें";
+                let blockColor = u.isBlocked ? "#27ae60" : "#e67e22";
+
+                let actions = `
+                    <button onclick="viewUserDetails('${u.docId}', ${u.works && u.works.length > 0})" class="btn-small btn-aadhaar" style="margin-bottom:5px;">डिटेल देखें</button>
+                    <button onclick="adminToggleBlock('${u.docId}', ${u.isBlocked ? true : false})" class="btn-small" style="background:${blockColor}; margin-bottom:5px;">${blockText}</button>
+                    <button onclick="adminDeleteUser('${u.docId}')" class="btn-small btn-danger" style="margin-bottom:5px;">डिलीट</button>`;
+                if(u.bookedBy) { actions += `<button onclick="adminFreeSlot('${u.docId}')" class="btn-small btn-success">स्लॉट जबरन फ्री</button>`; }
+                
+                tbody.innerHTML += `<tr style="${u.isBlocked ? 'background:#ffeaa7;' : ''}">
+                    <td>${role} ${u.isBlocked ? '<br><span style="color:red;font-size:11px;font-weight:bold;">BLOCKED</span>' : ''}</td>
+                    <td><b>${u.name}</b><br><span style="color:#666;">📞 ${u.phone}</span><br><span style="font-size:12px; color:#888;">📍 ${addressTxt}</span></td>
+                    <td>⭐ ${getRating(u)}</td>
+                    <td>${status}</td>
+                    <td><div style="display:flex; flex-direction:column; gap:5px;">${actions}</div></td>
+                </tr>`;
+            });
+        }
+
+        async function adminToggleBlock(docId, currentStatus) {
+            try { await db.collection("users").doc(docId).update({ isBlocked: !currentStatus }); alert(currentStatus ? "यूज़र अनब्लॉक हो गया!" : "यूज़र ब्लॉक कर दिया गया है!"); } catch(e) { alert(e.message); }
+        }
+        async function adminDeleteUser(docId) { if(confirm("पक्का डिलीट करना है?")) { await db.collection("users").doc(docId).delete(); alert("यूज़र हमेशा के लिए डिलीट!"); } }
+        async function adminFreeSlot(docId) { if(confirm("स्लॉट जबरन फ्री करें?")) { await db.collection("users").doc(docId).update({ bookedBy: null, bookingStatus: null, bookingStartDate: null, bookingEndDate: null }); alert("स्लॉट फ्री कर दिया गया!"); } }
+
+        /* Admin Support Tickets */
+        let currentAdminSupportUserId = null;
+
+        function renderAdminSupportTickets() {
+            let container = document.getElementById('adminSupportList');
+            container.innerHTML = '';
+            
+            let ticketUsers = users.filter(u => u.supportChat && u.supportChat.length > 0);
+            
+            if(ticketUsers.length === 0) {
+                container.innerHTML = '<p style="color:#888; font-size:14px;">अभी तक कोई नया मैसेज या शिकायत नहीं आई है।</p>';
+                return;
+            }
+
+            ticketUsers.forEach(u => {
+                let lastMsg = u.supportChat[u.supportChat.length - 1];
+                let isLastAdmin = lastMsg.sender === 'admin';
+                let statusBadge = isLastAdmin ? `<span style="background:#2ecc71; color:white; padding:3px 8px; border-radius:10px; font-size:11px;">जवाब दे दिया</span>` : `<span style="background:#e74c3c; color:white; padding:3px 8px; border-radius:10px; font-size:11px;">जवाब का इंतज़ार</span>`;
+                
+                container.innerHTML += `
+                    <div style="background:white; border:1px solid #ddd; padding:15px; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <h4 style="margin:0; color:#2c3e50;">${u.name} (📞 ${u.phone})</h4>
+                            <p style="font-size:13px; color:#555; margin:5px 0;">आखरी मैसेज: "${lastMsg.text}"</p>
+                            ${statusBadge}
+                        </div>
+                        <button onclick="openAdminReplyModal('${u.docId}')" class="btn-main" style="width:auto; padding:8px 15px; font-size:13px;">चैट खोलें</button>
+                    </div>`;
+            });
+        }
+
+        function openAdminReplyModal(userDocId) {
+            currentAdminSupportUserId = userDocId;
+            document.getElementById('adminSupportModal').style.display = 'flex';
+            
+            let user = users.find(u => u.docId === userDocId);
+            let chatBox = document.getElementById('adminSupportChatBox');
+            chatBox.innerHTML = '';
+            
+            user.supportChat.forEach(msg => {
+                let isAdmin = msg.sender === 'admin';
+                let msgClass = isAdmin ? 'msg-user' : 'msg-admin'; // reusing classes, admin is on right side now
+                let senderName = isAdmin ? 'एडमिन (आप)' : user.name;
+                
+                chatBox.innerHTML += `
+                    <div class="chat-msg ${msgClass}">
+                        <strong style="font-size:12px;">${senderName}:</strong><br>
+                        ${msg.text}
+                        <span class="msg-time">${msg.time}</span>
+                    </div>`;
+            });
+            setTimeout(() => { chatBox.scrollTop = chatBox.scrollHeight; }, 100);
+        }
+
+        async function sendAdminSupportMessage() {
+            let input = document.getElementById('adminSupportMsgInput');
+            let text = input.value.trim();
+            if(!text || !currentAdminSupportUserId) return;
+            
+            input.value = ''; 
+            let timestamp = new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+            let newMsg = { sender: 'admin', text: text, time: timestamp };
+            
+            let user = users.find(u => u.docId === currentAdminSupportUserId);
+            let updatedChats = user.supportChat ? [...user.supportChat] : [];
+            updatedChats.push(newMsg);
+
+            try {
+                await db.collection("users").doc(currentAdminSupportUserId).update({ supportChat: updatedChats });
+                openAdminReplyModal(currentAdminSupportUserId); // reload chat
+            } catch(e) { alert(e.message); }
+        }
+
+    </script>
+</body>
+</html>
